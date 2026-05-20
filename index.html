@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Life OS — Davor</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0D0D14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Life OS">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0D0D14;
+      --bg2: #13131F;
+      --bg3: #1A1A2A;
+      --border: rgba(255,255,255,0.07);
+      --amber: #F59E0B;
+      --amber-dim: rgba(245,158,11,0.15);
+      --blue: #60A5FA;
+      --blue-dim: rgba(96,165,250,0.15);
+      --green: #10B981;
+      --green-dim: rgba(16,185,129,0.15);
+      --red: #EF4444;
+      --red-dim: rgba(239,68,68,0.15);
+      --purple: #A78BFA;
+      --purple-dim: rgba(167,139,250,0.15);
+      --text: #F1F5F9;
+      --text2: #94A3B8;
+      --text3: #4B5563;
+      --r: 14px;
+      --sidebar-w: 230px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;overflow:hidden;}
+
+    /* ===== LAYOUT ===== */
+    .app{display:flex;height:100vh;overflow:hidden;}
+
+    /* ===== SIDEBAR ===== */
+    .sidebar{width:var(--sidebar-w);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;}
+    .sb-logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+    .sb-logo-text{font-size:18px;font-weight:800;letter-spacing:-0.5px;}
+    .sb-logo-text span{background:linear-gradient(135deg,var(--amber),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .sb-logo-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+    .sb-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+    .sb-nav::-webkit-scrollbar{display:none;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;color:var(--text2);font-size:13.5px;font-weight:500;transition:all .12s;user-select:none;}
+    .nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text);}
+    .nav-item.active{background:var(--amber-dim);color:var(--amber);}
+    .nav-item .ni{font-size:15px;width:20px;text-align:center;}
+    .sb-matura{margin:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(167,139,250,0.18),rgba(96,165,250,0.12));border:1px solid rgba(167,139,250,0.25);border-radius:12px;cursor:pointer;transition:all .15s;flex-shrink:0;}
+    .sb-matura:hover{background:linear-gradient(135deg,rgba(167,139,250,0.28),rgba(96,165,250,0.2));}
+    .sb-matura-title{font-size:12px;font-weight:800;color:var(--purple);letter-spacing:.5px;}
+    .sb-matura-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+    .sb-matura-arrow{font-size:14px;color:var(--purple);float:right;margin-top:-14px;}
+
+    /* ===== MAIN ===== */
+    .main{flex:1;overflow-y:auto;overflow-x:hidden;}
+    .main::-webkit-scrollbar{width:3px;}
+    .main::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:2px;}
+    .section{display:none;padding:24px 24px 90px;animation:fi .18s ease;}
+    .section.active{display:block;}
+    @keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    /* ===== CARDS ===== */
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+    .card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+    .card-title{font-size:14px;font-weight:700;}
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+    .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+    .mb-16{margin-bottom:16px;}
+    .mb-20{margin-bottom:20px;}
+
+    /* ===== STAT CARDS ===== */
+    .stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px;}
+    .stat-lbl{font-size:11px;color:var(--text2);font-weight:600;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px;}
+    .stat-val{font-size:24px;font-weight:900;letter-spacing:-1px;}
+    .stat-sub{font-size:11px;color:var(--text3);margin-top:3px;}
+    .c-amber{color:var(--amber);}
+    .c-blue{color:var(--blue);}
+    .c-green{color:var(--green);}
+    .c-red{color:var(--red);}
+    .c-purple{color:var(--purple);}
+
+    /* ===== MATURA TOP PRIORITY ===== */
+    .matura-top{background:linear-gradient(135deg,rgba(167,139,250,0.12),rgba(96,165,250,0.08));border:1px solid rgba(167,139,250,0.22);border-radius:var(--r);padding:16px 18px;margin-bottom:20px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+    .matura-top:hover{background:linear-gradient(135deg,rgba(167,139,250,0.2),rgba(96,165,250,0.14));transform:translateY(-1px);}
+    .mt-badge{background:rgba(239,68,68,0.2);color:var(--red);font-size:9px;font-weight:800;padding:3px 8px;border-radius:100px;letter-spacing:.5px;white-space:nowrap;}
+    .mt-content{flex:1;}
+    .mt-title{font-size:16px;font-weight:800;color:var(--purple);}
+    .mt-sub{font-size:12px;color:var(--text2);margin-top:2px;}
+    .mt-chips{display:flex;gap:6px;flex-wrap:wrap;}
+    .mt-chip{padding:3px 10px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.2);border-radius:100px;font-size:11px;color:var(--purple);font-weight:600;}
+    .mt-arrow-btn{font-size:12px;color:var(--purple);font-weight:700;white-space:nowrap;background:rgba(167,139,250,0.15);padding:6px 12px;border-radius:8px;}
+
+    /* ===== PROGRESS ===== */
+    .prog-bar{height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;margin-top:8px;}
+    .prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--amber),var(--blue));transition:width .5s ease;}
+
+    /* ===== BUTTONS ===== */
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:9px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:all .12s;}
+    .btn-amber{background:var(--amber);color:#000;}
+    .btn-amber:hover{background:#FBBF24;transform:translateY(-1px);}
+    .btn-blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(96,165,250,0.2);}
+    .btn-ghost{background:rgba(255,255,255,0.04);color:var(--text);border:1px solid var(--border);}
+    .btn-ghost:hover{background:rgba(255,255,255,0.08);}
+    .btn-sm{padding:5px 11px;font-size:12px;border-radius:7px;}
+    .btn-icon{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:7px;cursor:pointer;color:var(--text2);font-size:14px;transition:all .12s;}
+    .btn-icon:hover{background:rgba(255,255,255,0.08);color:var(--text);}
+
+    /* ===== HABITS ===== */
+    .habit-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+    .habit-row:last-child{border-bottom:none;}
+    .hcheck{width:22px;height:22px;border-radius:7px;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .12s;font-size:11px;}
+    .hcheck.done{background:var(--green);border-color:var(--green);color:#fff;}
+    .habit-name{font-size:14px;font-weight:500;flex:1;}
+    .habit-streak{font-size:11px;color:var(--amber);font-weight:600;}
+    .hwg{display:grid;gap:8px;margin-top:12px;}
+    .hwg-row{display:grid;grid-template-columns:110px repeat(7,1fr);gap:5px;align-items:center;}
+    .hwg-label{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .hwg-day-lbl{font-size:10px;color:var(--text3);text-align:center;}
+    .hwg-dot{height:26px;border-radius:6px;cursor:pointer;transition:all .12s;border:1px solid transparent;}
+    .hwg-dot.done{background:var(--green);}
+    .hwg-dot.miss{background:var(--red-dim);border-color:rgba(239,68,68,0.2);}
+    .hwg-dot.future{background:rgba(255,255,255,0.03);}
+    .hwg-dot.today-empty{background:var(--amber-dim);border-color:rgba(245,158,11,0.25);}
+
+    /* ===== TASKS ===== */
+    .task-item{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid var(--border);margin-bottom:7px;transition:all .12s;}
+    .task-item:hover{background:rgba(255,255,255,0.04);}
+    .tcheck{width:18px;height:18px;border-radius:5px;border:2px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .12s;}
+    .tcheck.done{background:var(--green);border-color:var(--green);color:#fff;}
+    .task-body{flex:1;min-width:0;}
+    .task-txt{font-size:13.5px;line-height:1.4;}
+    .task-txt.done{text-decoration:line-through;color:var(--text3);}
+    .task-meta{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;}
+    .tag{display:inline-block;padding:2px 7px;border-radius:100px;font-size:10px;font-weight:700;}
+    .tag-quantyra{background:var(--purple-dim);color:var(--purple);}
+    .tag-matura{background:var(--blue-dim);color:var(--blue);}
+    .tag-osobno{background:var(--green-dim);color:var(--green);}
+    .tag-fitness{background:var(--amber-dim);color:var(--amber);}
+    .tag-hitno{background:var(--red-dim);color:var(--red);}
+    .tag-fokus{background:var(--amber-dim);color:var(--amber);}
+    .tag-normal{background:rgba(255,255,255,0.05);color:var(--text3);}
+    .focus-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;background:var(--amber-dim);border:1px solid rgba(245,158,11,0.18);margin-bottom:8px;cursor:pointer;transition:all .12s;}
+    .focus-item:hover{background:rgba(245,158,11,0.2);}
+    .focus-item.done{background:var(--green-dim);border-color:rgba(16,185,129,0.2);}
+    .focus-num{width:22px;height:22px;border-radius:50%;background:var(--amber);color:#000;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0;}
+    .focus-item.done .focus-num{background:var(--green);}
+
+    /* ===== IDEAS ===== */
+    .idea-card{background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:8px;transition:all .15s;position:relative;}
+    .idea-card:hover{background:rgba(255,255,255,0.04);border-color:rgba(245,158,11,0.15);}
+    .idea-txt{font-size:13.5px;line-height:1.6;padding-right:24px;}
+    .idea-date{font-size:11px;color:var(--text3);margin-top:6px;}
+    .idea-del{position:absolute;top:12px;right:12px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px;border-radius:4px;transition:all .12s;}
+    .idea-del:hover{color:var(--red);}
+
+    /* ===== TRANSACTIONS ===== */
+    .tx-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+    .tx-row:last-child{border-bottom:none;}
+    .tx-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+    .tx-ico.prihod{background:var(--green-dim);}
+    .tx-ico.trosak{background:var(--red-dim);}
+    .tx-ico.biznis{background:var(--amber-dim);}
+    .tx-info{flex:1;min-width:0;}
+    .tx-desc{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .tx-date{font-size:11px;color:var(--text3);margin-top:1px;}
+    .tx-amt{font-size:14px;font-weight:800;white-space:nowrap;}
+    .tx-amt.prihod{color:var(--green);}
+    .tx-amt.trosak{color:var(--red);}
+
+    /* ===== WORKOUT LOG ===== */
+    .workout-item{display:flex;align-items:center;gap:12px;padding:11px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid var(--border);margin-bottom:7px;}
+    .wo-ico{font-size:20px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--amber-dim);border-radius:10px;flex-shrink:0;}
+    .wo-info{flex:1;}
+    .wo-date{font-size:12px;font-weight:700;}
+    .wo-note{font-size:12px;color:var(--text2);margin-top:2px;}
+    .wo-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:4px;border-radius:5px;transition:all .12s;}
+    .wo-del:hover{color:var(--red);}
+
+    /* ===== PROJECT CARDS ===== */
+    .proj-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:all .15s;}
+    .proj-card:hover{transform:translateY(-2px);border-color:rgba(245,158,11,0.25);box-shadow:0 8px 30px rgba(0,0,0,0.35);}
+    .proj-emoji{font-size:28px;margin-bottom:10px;}
+    .proj-name{font-size:15px;font-weight:800;}
+    .proj-desc{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5;}
+    .proj-status{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700;}
+    .s-active{background:var(--green-dim);color:var(--green);}
+    .s-building{background:var(--amber-dim);color:var(--amber);}
+
+    /* ===== MODAL ===== */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .2s;}
+    .modal-overlay.open{opacity:1;pointer-events:all;}
+    .modal{background:var(--bg2);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:24px 22px 32px;width:100%;max-width:480px;transform:translateY(30px);transition:transform .2s;max-height:90vh;overflow-y:auto;}
+    .modal-overlay.open .modal{transform:translateY(0);}
+    @media(min-width:600px){.modal-overlay{align-items:center;}.modal{border-radius:20px;transform:translateY(20px);}}
+    .modal-title{font-size:17px;font-weight:800;margin-bottom:18px;}
+    .form-grp{margin-bottom:14px;}
+    .form-lbl{display:block;font-size:11px;color:var(--text2);font-weight:700;margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px;}
+    .form-input{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-size:14px;outline:none;font-family:inherit;transition:border-color .12s;}
+    .form-input:focus{border-color:var(--amber);}
+    .form-input::placeholder{color:var(--text3);}
+    .form-select{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-size:14px;outline:none;cursor:pointer;font-family:inherit;}
+    .form-select option{background:var(--bg2);}
+    textarea.form-input{resize:vertical;min-height:70px;}
+    .form-row{display:flex;gap:10px;}
+    .form-row .form-grp{flex:1;}
+    .modal-actions{display:flex;gap:8px;margin-top:18px;justify-content:flex-end;}
+    .sms-parsed{background:var(--green-dim);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--green);margin-top:6px;display:none;}
+
+    /* ===== VOICE ===== */
+    .voice-btn{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:9px;border:1px solid rgba(245,158,11,0.25);background:var(--amber-dim);color:var(--amber);cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:all .15s;width:100%;}
+    .voice-btn:hover{background:rgba(245,158,11,0.22);}
+    .voice-btn.listening{background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.3);color:var(--red);animation:pulse 1.2s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+    .voice-mic{font-size:16px;}
+
+    /* ===== TABS ===== */
+    .tabs{display:flex;gap:6px;margin-bottom:18px;}
+    .tab{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;background:rgba(255,255,255,0.03);color:var(--text2);border:1px solid var(--border);transition:all .12s;font-family:inherit;}
+    .tab.active{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.25);}
+
+    /* ===== CAT FILTER ===== */
+    .cat-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+    .cat-btn{padding:5px 12px;border-radius:100px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text2);transition:all .12s;font-family:inherit;}
+    .cat-btn.active{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.25);}
+
+    /* ===== TOAST ===== */
+    .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:#1E293B;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 18px;font-size:13px;font-weight:500;z-index:300;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap;}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(13,13,20,0.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);z-index:100;}
+    .bnav-matura-bar{padding:6px 12px 0;display:flex;justify-content:center;}
+    .bnav-matura-btn{background:linear-gradient(135deg,rgba(167,139,250,0.18),rgba(96,165,250,0.12));border:1px solid rgba(167,139,250,0.25);border-radius:8px;padding:5px 14px;font-size:11px;font-weight:800;color:var(--purple);cursor:pointer;width:100%;text-align:center;transition:all .15s;}
+    .bnav-matura-btn:hover{background:linear-gradient(135deg,rgba(167,139,250,0.28),rgba(96,165,250,0.2));}
+    .bnav-items{display:flex;justify-content:space-around;padding:4px 0 10px;}
+    .bnav-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 8px;cursor:pointer;border-radius:9px;transition:all .12s;color:var(--text3);min-width:44px;}
+    .bnav-item.active{color:var(--amber);}
+    .bnav-icon{font-size:19px;}
+    .bnav-lbl{font-size:9px;font-weight:700;}
+
+    /* ===== SEARCH ===== */
+    .search-input{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:9px;padding:10px 12px;color:var(--text);font-size:14px;outline:none;font-family:inherit;margin-bottom:14px;}
+    .search-input:focus{border-color:rgba(245,158,11,0.4);}
+    .search-input::placeholder{color:var(--text3);}
+
+    /* ===== CHART ===== */
+    .chart-wrap{position:relative;height:180px;}
+
+    /* ===== EMPTY STATE ===== */
+    .empty{text-align:center;padding:32px 20px;color:var(--text3);}
+    .empty-ico{font-size:36px;margin-bottom:10px;}
+    .empty-txt{font-size:13px;}
+
+    /* ===== DIVIDER ===== */
+    .divider{height:1px;background:var(--border);margin:14px 0;}
+
+    /* ===== GREETING ===== */
+    .greeting{font-size:26px;font-weight:900;letter-spacing:-0.5px;margin-bottom:2px;}
+    .greeting-sub{font-size:13px;color:var(--text2);margin-bottom:20px;}
+
+    /* ===== SECTION HEADER ===== */
+    .sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .sec-title{font-size:20px;font-weight:800;letter-spacing:-0.3px;}
+
+    /* ===== MONTH PILLS ===== */
+    .mpills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;}
+    .mpills::-webkit-scrollbar{display:none;}
+    .mpill{padding:4px 12px;border-radius:100px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;background:rgba(255,255,255,0.04);color:var(--text2);border:1px solid var(--border);flex-shrink:0;font-family:inherit;}
+    .mpill.active{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,158,11,0.25);}
+
+    /* ===== RESPONSIVE ===== */
+    @media(max-width:720px){
+      .sidebar{display:none;}
+      .bottom-nav{display:block;}
+      .section{padding:16px 14px 120px;}
+      .g3{grid-template-columns:1fr 1fr;}
+      .g4{grid-template-columns:1fr 1fr;}
+      .g2{grid-template-columns:1fr;}
+      .stat-val{font-size:20px;}
+      .matura-top{flex-direction:column;align-items:flex-start;gap:10px;}
+      .hwg-row{grid-template-columns:80px repeat(7,1fr);}
+    }
+    @media(max-width:400px){
+      .g3,.g4{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-text">⚡ <span>Life OS</span></div>
+      <div class="sb-logo-sub">Davor · 2026</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-item active" data-nav="danas" onclick="go('danas')"><span class="ni">🏠</span>Danas</div>
+      <div class="nav-item" data-nav="novac" onclick="go('novac')"><span class="ni">💰</span>Novac</div>
+      <div class="nav-item" data-nav="navike" onclick="go('navike')"><span class="ni">✅</span>Navike</div>
+      <div class="nav-item" data-nav="fitness" onclick="go('fitness')"><span class="ni">💪</span>Fitness</div>
+      <div class="nav-item" data-nav="zadaci" onclick="go('zadaci')"><span class="ni">📋</span>Zadaci</div>
+      <div class="nav-item" data-nav="ideje" onclick="go('ideje')"><span class="ni">💡</span>Ideje</div>
+      <div class="nav-item" data-nav="projekti" onclick="go('projekti')"><span class="ni">🚀</span>Projekti</div>
+    </nav>
+    <div class="sb-matura" onclick="openMatura()">
+      <span class="sb-matura-arrow">→</span>
+      <div class="sb-matura-title">📖 MATURA 2026</div>
+      <div class="sb-matura-sub" id="sb-matura-sub">Otvori dashboard</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="section active" data-section="danas" id="sec-danas"></div>
+    <div class="section" data-section="novac" id="sec-novac"></div>
+    <div class="section" data-section="navike" id="sec-navike"></div>
+    <div class="section" data-section="fitness" id="sec-fitness"></div>
+    <div class="section" data-section="zadaci" id="sec-zadaci"></div>
+    <div class="section" data-section="ideje" id="sec-ideje"></div>
+    <div class="section" data-section="projekti" id="sec-projekti"></div>
+  </main>
+</div>
+
+<!-- BOTTOM NAV (mobile) -->
+<nav class="bottom-nav">
+  <div class="bnav-matura-bar">
+    <div class="bnav-matura-btn" onclick="openMatura()">📖 MATURA 2026 — Otvori Dashboard →</div>
+  </div>
+  <div class="bnav-items">
+    <div class="bnav-item active" data-nav="danas" onclick="go('danas')"><span class="bnav-icon">🏠</span><span class="bnav-lbl">Danas</span></div>
+    <div class="bnav-item" data-nav="novac" onclick="go('novac')"><span class="bnav-icon">💰</span><span class="bnav-lbl">Novac</span></div>
+    <div class="bnav-item" data-nav="navike" onclick="go('navike')"><span class="bnav-icon">✅</span><span class="bnav-lbl">Navike</span></div>
+    <div class="bnav-item" data-nav="fitness" onclick="go('fitness')"><span class="bnav-icon">💪</span><span class="bnav-lbl">Fitness</span></div>
+    <div class="bnav-item" data-nav="zadaci" onclick="go('zadaci')"><span class="bnav-icon">📋</span><span class="bnav-lbl">Zadaci</span></div>
+    <div class="bnav-item" data-nav="ideje" onclick="go('ideje')"><span class="bnav-icon">💡</span><span class="bnav-lbl">Ideje</span></div>
+    <div class="bnav-item" data-nav="projekti" onclick="go('projekti')"><span class="bnav-icon">🚀</span><span class="bnav-lbl">Više</span></div>
+  </div>
+</nav>
+
+<!-- MODAL -->
+<div id="modal-overlay" class="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script>
+// =====================================================================
+// STATE
+// =====================================================================
+const SK = 'lifeos_v2';
+
+function getData() {
+  try { return JSON.parse(localStorage.getItem(SK)) || makeDefault(); }
+  catch(e) { return makeDefault(); }
+}
+
+function setData(d) { localStorage.setItem(SK, JSON.stringify(d)); }
+
+function mut(fn) { const d = getData(); fn(d); setData(d); }
+
+function makeDefault() {
+  const d = {
+    meta: { maturaDashUrl: '', ime: 'Davor' },
+    novac: {
+      cilj: 10000,
+      datumCilja: '2026-10-31',
+      deparac: 150,
+      transakcije: []
+    },
+    navike: { ev: {} },
+    fitness: { gym: [], trcanje: [] },
+    zadaci: [],
+    ideje: []
+  };
+  setData(d);
+  return d;
+}
+
+// =====================================================================
+// UTILS
+// =====================================================================
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function today() { return new Date().toISOString().slice(0,10); }
+function thisMonth() { return today().slice(0,7); }
+
+const HR_MONTHS_GEN = ['siječnja','veljače','ožujka','travnja','svibnja','lipnja','srpnja','kolovoza','rujna','listopada','studenog','prosinca'];
+const HR_MONTHS = ['Siječanj','Veljača','Ožujak','Travanj','Svibanj','Lipanj','Srpanj','Kolovoz','Rujan','Listopad','Studeni','Prosinac'];
+const HR_DAYS_SHORT = ['Ned','Pon','Uto','Sri','Čet','Pet','Sub'];
+
+function fmtDateLong(d) {
+  const dt = typeof d === 'string' ? new Date(d + 'T00:00:00') : d;
+  const days = ['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
+  return `${days[dt.getDay()]}, ${dt.getDate()}. ${HR_MONTHS_GEN[dt.getMonth()]} ${dt.getFullYear()}.`;
+}
+
+function fmtDate(s) {
+  const d = new Date(s + 'T00:00:00');
+  return `${d.getDate()}. ${HR_MONTHS_GEN[d.getMonth()]}`;
+}
+
+function daysLeft(toDate) {
+  return Math.max(0, Math.floor((new Date(toDate) - new Date()) / 86400000));
+}
+
+function getWeekDates() {
+  const now = new Date();
+  const dow = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (dow === 0 ? 6 : dow - 1));
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  return days;
+}
+
+function calcStreak(habitId) {
+  const d = getData();
+  let count = 0;
+  const dt = new Date();
+  dt.setDate(dt.getDate() - 1);
+  for (let i = 0; i < 365; i++) {
+    const k = dt.toISOString().slice(0,10);
+    if (!d.navike.ev[k] || !d.navike.ev[k][habitId]) break;
+    count++;
+    dt.setDate(dt.getDate() - 1);
+  }
+  return count;
+}
+
+// =====================================================================
+// ROUTER
+// =====================================================================
+let page = 'danas';
+let activeChart = null;
+
+function go(p) {
+  page = p;
+  document.querySelectorAll('[data-nav]').forEach(el => el.classList.toggle('active', el.dataset.nav === p));
+  document.querySelectorAll('.section').forEach(el => el.classList.toggle('active', el.dataset.section === p));
+  if (activeChart) { activeChart.destroy(); activeChart = null; }
+  const renders = { danas: rDanas, novac: rNovac, navike: rNavike, fitness: rFitness, zadaci: rZadaci, ideje: rIdeje, projekti: rProjekti };
+  if (renders[p]) renders[p]();
+  updateMaturaSubtitle();
+}
+
+function updateMaturaSubtitle() {
+  const dl = daysLeft('2026-06-15');
+  const el = document.getElementById('sb-matura-sub');
+  if (el) el.textContent = `${dl} dana do ispita`;
+}
+
+// =====================================================================
+// SECTION: DANAS
+// =====================================================================
+const HABITS = [
+  { id: 'claude', name: 'Claude / Rad', icon: '🤖' },
+  { id: 'trening', name: 'Trening', icon: '💪' },
+  { id: 'ucenje', name: 'Učenje (Matura)', icon: '📚' },
+  { id: 'trcanje', name: 'Trčanje', icon: '🏃' }
+];
+
+function rDanas() {
+  const d = getData();
+  const now = new Date();
+  const h = now.getHours();
+  const greet = h < 11 ? 'Dobro jutro' : h < 18 ? 'Dobar dan' : 'Dobra večer';
+  const todayStr = today();
+  const mn = thisMonth();
+
+  const mTx = d.novac.transakcije.filter(t => t.datum.startsWith(mn));
+  const income = mTx.filter(t => t.tip === 'prihod').reduce((a,t) => a+t.iznos, 0);
+  const expense = mTx.filter(t => t.tip === 'trosak').reduce((a,t) => a+t.iznos, 0);
+  const balance = income - expense;
+
+  const todayHab = d.navike.ev[todayStr] || {};
+  const habDone = HABITS.filter(hb => todayHab[hb.id]).length;
+
+  const openTasks = d.zadaci.filter(t => !t.done).length;
+
+  const priMap = { hitno: 3, fokus: 2, normal: 1 };
+  const focus = d.zadaci.filter(t => !t.done)
+    .sort((a, b) => (priMap[b.pri]||1) - (priMap[a.pri]||1))
+    .slice(0, 3);
+
+  const totalEarned = d.novac.transakcije.filter(t => t.tip === 'prihod').reduce((a,t) => a+t.iznos, 0);
+  const goalPct = Math.min(100, (totalEarned / d.novac.cilj) * 100);
+  const dl = daysLeft(d.novac.datumCilja);
+  const maturaDl = daysLeft('2026-06-15');
+
+  document.getElementById('sec-danas').innerHTML = `
+    <div class="greeting">${greet}, Davor! ${h >= 18 ? '🌙' : '☀️'}</div>
+    <div class="greeting-sub">${fmtDateLong(now)}</div>
+
+    <div class="matura-top" onclick="openMatura()">
+      <div><span class="mt-badge">TOP PRIORITET</span></div>
+      <div class="mt-content">
+        <div class="mt-title">📖 Matura 2026</div>
+        <div class="mt-sub">Lipanj 2026 · ${maturaDl} dana ostalo · Učiš li danas?</div>
+      </div>
+      <div class="mt-chips">
+        ${['Hrvatski','Fizika','Engleski','Matematika'].map(s => `<div class="mt-chip">${s}</div>`).join('')}
+      </div>
+      <div class="mt-arrow-btn">Otvori Dashboard →</div>
+    </div>
+
+    <div class="g3 mb-20">
+      <div class="stat">
+        <div class="stat-lbl">Balans mj.</div>
+        <div class="stat-val c-amber">€${balance.toFixed(0)}</div>
+        <div class="stat-sub">${expense > 0 ? `Potrošeno €${expense.toFixed(0)}` : 'Nema troškova'}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Navike danas</div>
+        <div class="stat-val c-blue">${habDone}<span style="font-size:14px;color:var(--text3)">/4</span></div>
+        <div class="stat-sub">${habDone === 4 ? 'Sve! 🔥' : 'od 4 navike'}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Zadaci</div>
+        <div class="stat-val ${openTasks > 0 ? 'c-amber' : 'c-green'}">${openTasks}</div>
+        <div class="stat-sub">${openTasks === 0 ? 'Gotovo! ✅' : 'otvorenih'}</div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div>
+        <div class="card mb-16">
+          <div class="card-hdr">
+            <span class="card-title">🎯 Fokus danas</span>
+            <button class="btn btn-ghost btn-sm" onclick="go('zadaci')">Svi →</button>
+          </div>
+          ${focus.length === 0
+            ? `<div class="empty"><div class="empty-ico">🎉</div><div class="empty-txt">Nema zadataka!</div></div>`
+            : focus.map((t, i) => `
+              <div class="focus-item ${t.done ? 'done' : ''}" onclick="toggleTask('${t.id}');rDanas()">
+                <div class="focus-num">${i+1}</div>
+                <div style="flex:1">
+                  <div class="task-txt ${t.done ? 'done' : ''}">${t.tekst}</div>
+                  <span class="tag tag-${t.kat}" style="margin-top:4px;display:inline-block">${katLabel(t.kat)}</span>
+                  ${t.pri === 'hitno' ? `<span class="tag tag-hitno" style="margin-top:4px;display:inline-block">🔴 Hitno</span>` : ''}
+                </div>
+              </div>`).join('')}
+        </div>
+
+        <div class="card">
+          <div class="card-title mb-16" style="margin-bottom:10px">💰 Cilj €10,000</div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:6px">do 31. listopada 2026 — ${dl} dana</div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:20px;font-weight:900;color:var(--amber)">€${totalEarned.toFixed(0)}</span>
+            <span style="font-size:13px;color:var(--text3)">€10,000</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${goalPct}%"></div></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">${goalPct.toFixed(1)}% cilja</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">✅ Navike danas</div>
+        ${HABITS.map(hb => {
+          const done = todayHab[hb.id] || false;
+          const str = calcStreak(hb.id);
+          return `
+            <div class="habit-row">
+              <div class="hcheck ${done ? 'done' : ''}" onclick="toggleHabit('${hb.id}')">${done ? '✓' : ''}</div>
+              <span style="font-size:16px">${hb.icon}</span>
+              <span class="habit-name">${hb.name}</span>
+              ${str > 0 ? `<span class="habit-streak">🔥 ${str}d</span>` : ''}
+            </div>`;
+        }).join('')}
+        <button class="btn btn-ghost btn-sm" style="margin-top:12px;width:100%" onclick="go('navike')">Tjedni pregled →</button>
+      </div>
+    </div>
+  `;
+}
+
+function katLabel(kat) {
+  const m = { quantyra:'Quantyra', matura:'Matura', osobno:'Osobno', fitness:'Fitness' };
+  return m[kat] || kat;
+}
+
+// =====================================================================
+// SECTION: NOVAC
+// =====================================================================
+let novacMonth = thisMonth();
+let novacFilter = 'sve';
+
+function rNovac() {
+  const d = getData();
+  const allTx = d.novac.transakcije;
+  const mTx = allTx.filter(t => t.datum.startsWith(novacMonth));
+  const income = mTx.filter(t => t.tip === 'prihod').reduce((a,t) => a+t.iznos, 0);
+  const expense = mTx.filter(t => t.tip === 'trosak' && !t.biznis).reduce((a,t) => a+t.iznos, 0);
+  const biznis = mTx.filter(t => t.biznis).reduce((a,t) => a+t.iznos, 0);
+  const totalEarned = allTx.filter(t => t.tip === 'prihod').reduce((a,t) => a+t.iznos, 0);
+  const goalPct = Math.min(100, (totalEarned / d.novac.cilj) * 100);
+  const dl = daysLeft(d.novac.datumCilja);
+
+  let filtered = mTx;
+  if (novacFilter === 'prihodi') filtered = mTx.filter(t => t.tip === 'prihod');
+  else if (novacFilter === 'troskovi') filtered = mTx.filter(t => t.tip === 'trosak' && !t.biznis);
+  else if (novacFilter === 'biznis') filtered = mTx.filter(t => t.biznis);
+  filtered = filtered.sort((a,b) => b.datum.localeCompare(a.datum));
+
+  const months = getLastMonths(6);
+
+  document.getElementById('sec-novac').innerHTML = `
+    <div class="sec-hdr">
+      <div class="sec-title">💰 Novac</div>
+      <button class="btn btn-amber" onclick="openModal('dodajTx')">+ Dodaj</button>
+    </div>
+
+    <div class="g3 mb-20">
+      <div class="stat">
+        <div class="stat-lbl">Prihodi</div>
+        <div class="stat-val c-green">€${income.toFixed(0)}</div>
+        <div class="stat-sub">ovaj mj.</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Troškovi</div>
+        <div class="stat-val c-red">€${(expense + biznis).toFixed(0)}</div>
+        <div class="stat-sub">ovaj mj.</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Neto</div>
+        <div class="stat-val ${income-expense-biznis >= 0 ? 'c-green' : 'c-red'}">€${(income-expense-biznis).toFixed(0)}</div>
+        <div class="stat-sub">ovaj mj.</div>
+      </div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="card-title" style="margin-bottom:6px">🎯 Cilj: €${d.novac.cilj.toLocaleString()}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px">do 31. listopada 2026 — ${dl} dana</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:26px;font-weight:900;color:var(--amber)">€${totalEarned.toFixed(0)}</span>
+        <span style="font-size:13px;color:var(--text3);align-self:flex-end">€${d.novac.cilj.toLocaleString()}</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${goalPct}%"></div></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">${goalPct.toFixed(1)}% — ostalo €${(d.novac.cilj - totalEarned).toFixed(0)}</div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="card-title" style="margin-bottom:12px">📈 Prihodi vs Troškovi</div>
+      <div class="chart-wrap"><canvas id="novac-chart"></canvas></div>
+    </div>
+
+    <div class="mpills">
+      ${months.map(m => `<button class="mpill ${m.val === novacMonth ? 'active' : ''}" onclick="setNovacMonth('${m.val}')">${m.lbl}</button>`).join('')}
+    </div>
+
+    <div class="cat-filter">
+      ${[['sve','Sve'],['prihodi','Prihodi'],['troskovi','Troškovi'],['biznis','Biznis']].map(([v,l]) =>
+        `<button class="cat-btn ${novacFilter === v ? 'active' : ''}" onclick="setNovacFilter('${v}')">${l}</button>`
+      ).join('')}
+    </div>
+
+    <div class="card">
+      ${filtered.length === 0
+        ? `<div class="empty"><div class="empty-ico">💸</div><div class="empty-txt">Nema transakcija</div></div>`
+        : filtered.map(t => txRow(t)).join('')}
+    </div>
+  `;
+
+  renderNovacChart(months);
+}
+
+function txRow(t) {
+  const isBiznis = t.biznis;
+  const cls = isBiznis ? 'biznis' : t.tip;
+  const ico = t.tip === 'prihod' ? '💵' : isBiznis ? '🏢' : '💸';
+  const sign = t.tip === 'prihod' ? '+' : '-';
+  return `
+    <div class="tx-row">
+      <div class="tx-ico ${cls}">${ico}</div>
+      <div class="tx-info">
+        <div class="tx-desc">${t.opis}</div>
+        <div class="tx-date">${fmtDate(t.datum)}${isBiznis ? ' · Biznis' : ''}</div>
+      </div>
+      <div class="tx-amt ${t.tip}">${sign}€${t.iznos.toFixed(2)}</div>
+      <button class="btn-icon" style="margin-left:6px" onclick="deleteTx('${t.id}')">🗑</button>
+    </div>`;
+}
+
+function renderNovacChart(months) {
+  const d = getData();
+  const ctx = document.getElementById('novac-chart');
+  if (!ctx) return;
+  const incomeData = months.map(m => d.novac.transakcije.filter(t => t.datum.startsWith(m.val) && t.tip === 'prihod').reduce((a,t) => a+t.iznos, 0));
+  const expenseData = months.map(m => d.novac.transakcije.filter(t => t.datum.startsWith(m.val) && t.tip === 'trosak').reduce((a,t) => a+t.iznos, 0));
+  if (activeChart) activeChart.destroy();
+  activeChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: months.map(m => m.lbl),
+      datasets: [
+        { label: 'Prihodi', data: incomeData, backgroundColor: 'rgba(16,185,129,0.6)', borderRadius: 6 },
+        { label: 'Troškovi', data: expenseData, backgroundColor: 'rgba(239,68,68,0.5)', borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#94A3B8', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#4B5563', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.03)' } },
+        y: { ticks: { color: '#4B5563', font: { size: 10 }, callback: v => '€'+v }, grid: { color: 'rgba(255,255,255,0.05)' } }
+      }
+    }
+  });
+}
+
+function getLastMonths(n) {
+  const result = [];
+  const now = new Date();
+  for (let i = n-1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    result.push({ val: d.toISOString().slice(0,7), lbl: HR_MONTHS[d.getMonth()].slice(0,3) });
+  }
+  return result;
+}
+
+function setNovacMonth(m) { novacMonth = m; rNovac(); }
+function setNovacFilter(f) { novacFilter = f; rNovac(); }
+
+function deleteTx(id) {
+  mut(d => { d.novac.transakcije = d.novac.transakcije.filter(t => t.id !== id); });
+  toast('Transakcija izbrisana');
+  rNovac();
+}
+
+// =====================================================================
+// SECTION: NAVIKE
+// =====================================================================
+function rNavike() {
+  const d = getData();
+  const week = getWeekDates();
+  const todayStr = today();
+  const todayHab = d.navike.ev[todayStr] || {};
+
+  document.getElementById('sec-navike').innerHTML = `
+    <div class="sec-hdr">
+      <div class="sec-title">✅ Navike</div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="card-title" style="margin-bottom:14px">Danas — Check-in</div>
+      ${HABITS.map(hb => {
+        const done = todayHab[hb.id] || false;
+        const str = calcStreak(hb.id);
+        return `
+          <div class="habit-row">
+            <div class="hcheck ${done ? 'done' : ''}" onclick="toggleHabit('${hb.id}')">${done ? '✓' : ''}</div>
+            <span style="font-size:16px">${hb.icon}</span>
+            <span class="habit-name">${hb.name}</span>
+            ${str > 0 ? `<span class="habit-streak">🔥 ${str} dan${str === 1 ? '' : 'a'}</span>` : '<span style="font-size:11px;color:var(--text3)">Bez streaka</span>'}
+          </div>`;
+      }).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">Tjedan (Pon — Ned)</div>
+      <div class="hwg">
+        <div class="hwg-row">
+          <div></div>
+          ${week.map(dt => {
+            const d2 = new Date(dt + 'T00:00:00');
+            return `<div class="hwg-day-lbl">${HR_DAYS_SHORT[d2.getDay()].slice(0,1)}</div>`;
+          }).join('')}
+        </div>
+        ${HABITS.map(hb => `
+          <div class="hwg-row">
+            <div class="hwg-label">${hb.icon} ${hb.name.split(' ')[0]}</div>
+            ${week.map(dt => {
+              const ev = getData().navike.ev[dt] || {};
+              const done = ev[hb.id];
+              const isToday = dt === todayStr;
+              const isFuture = dt > todayStr;
+              let cls = isFuture ? 'future' : done ? 'done' : isToday ? 'today-empty' : 'miss';
+              return `<div class="hwg-dot ${cls}" onclick="${isFuture ? '' : `toggleHabitDate('${hb.id}','${dt}')`}" title="${dt}"></div>`;
+            }).join('')}
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// =====================================================================
+// SECTION: FITNESS
+// =====================================================================
+let fitnessTab = 'gym';
+
+function rFitness() {
+  const d = getData();
+  const gym = d.fitness.gym.sort((a,b) => b.datum.localeCompare(a.datum));
+  const trcanje = d.fitness.trcanje.sort((a,b) => b.datum.localeCompare(a.datum));
+  const mn = thisMonth();
+  const gymMth = gym.filter(g => g.datum.startsWith(mn)).length;
+  const trcMth = trcanje.filter(t => t.datum.startsWith(mn));
+  const trcKm = trcMth.reduce((a,t) => a + (t.km||0), 0);
+  const week = getWeekDates();
+  const gymWeek = gym.filter(g => week.includes(g.datum)).length;
+
+  document.getElementById('sec-fitness').innerHTML = `
+    <div class="sec-hdr">
+      <div class="sec-title">💪 Fitness</div>
+      <button class="btn btn-amber" onclick="openModal(fitnessTab === 'gym' ? 'dodajGym' : 'dodajTrcanje')">${fitnessTab === 'gym' ? '+ Trening' : '+ Trčanje'}</button>
+    </div>
+
+    <div class="g4 mb-20">
+      <div class="stat">
+        <div class="stat-lbl">Gym mj.</div>
+        <div class="stat-val c-amber">${gymMth}</div>
+        <div class="stat-sub">treninga</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Gym tjedan</div>
+        <div class="stat-val c-blue">${gymWeek}<span style="font-size:14px;color:var(--text3)">/4</span></div>
+        <div class="stat-sub">cilj: 4×</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Trčanje mj.</div>
+        <div class="stat-val c-green">${trcKm.toFixed(1)}</div>
+        <div class="stat-sub">km</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Sesije trč.</div>
+        <div class="stat-val">${trcMth.length}</div>
+        <div class="stat-sub">ovaj mj.</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab ${fitnessTab === 'gym' ? 'active' : ''}" onclick="setFitnessTab('gym')">💪 Teretana</button>
+      <button class="tab ${fitnessTab === 'trcanje' ? 'active' : ''}" onclick="setFitnessTab('trcanje')">🏃 Trčanje</button>
+    </div>
+
+    <div id="fitness-content">
+      ${fitnessTab === 'gym' ? renderGymLog(gym) : renderTrcanjeLog(trcanje)}
+    </div>
+  `;
+}
+
+function renderGymLog(gym) {
+  if (gym.length === 0) return `<div class="empty"><div class="empty-ico">💪</div><div class="empty-txt">Nema unesenih treninga</div></div>`;
+  return gym.slice(0,20).map(g => `
+    <div class="workout-item">
+      <div class="wo-ico">💪</div>
+      <div class="wo-info">
+        <div class="wo-date">${fmtDate(g.datum)}</div>
+        ${g.napomena ? `<div class="wo-note">${g.napomena}</div>` : ''}
+      </div>
+      <button class="wo-del" onclick="deleteGym('${g.id}')">🗑</button>
+    </div>`).join('');
+}
+
+function renderTrcanjeLog(trc) {
+  if (trc.length === 0) return `<div class="empty"><div class="empty-ico">🏃</div><div class="empty-txt">Nema unesenih trčanja</div></div>`;
+  return trc.slice(0,20).map(t => {
+    const pace = t.km > 0 && t.min > 0 ? (t.min / t.km).toFixed(1) : null;
+    return `
+      <div class="workout-item">
+        <div class="wo-ico">🏃</div>
+        <div class="wo-info">
+          <div class="wo-date">${fmtDate(t.datum)} · ${t.km} km${t.min ? ` · ${t.min} min` : ''}${pace ? ` · ${pace} min/km` : ''}</div>
+          ${t.napomena ? `<div class="wo-note">${t.napomena}</div>` : ''}
+        </div>
+        <button class="wo-del" onclick="deleteTrcanje('${t.id}')">🗑</button>
+      </div>`;
+  }).join('');
+}
+
+function setFitnessTab(tab) { fitnessTab = tab; rFitness(); }
+function deleteGym(id) { mut(d => { d.fitness.gym = d.fitness.gym.filter(g => g.id !== id); }); toast('Trening izbrisan'); rFitness(); }
+function deleteTrcanje(id) { mut(d => { d.fitness.trcanje = d.fitness.trcanje.filter(t => t.id !== id); }); toast('Trčanje izbrisano'); rFitness(); }
+
+// =====================================================================
+// SECTION: ZADACI
+// =====================================================================
+let zadaciCat = 'sve';
+let zadaciDone = false;
+
+function rZadaci() {
+  const d = getData();
+  let tasks = d.zadaci.filter(t => zadaciDone ? t.done : !t.done);
+  if (zadaciCat !== 'sve') tasks = tasks.filter(t => t.kat === zadaciCat);
+  const sortedTasks = tasks.sort((a,b) => {
+    const pm = { hitno: 3, fokus: 2, normal: 1 };
+    return (pm[b.pri]||1) - (pm[a.pri]||1);
+  });
+  const hitno = sortedTasks.filter(t => t.pri === 'hitno');
+  const rest = sortedTasks.filter(t => t.pri !== 'hitno');
+
+  document.getElementById('sec-zadaci').innerHTML = `
+    <div class="sec-hdr">
+      <div class="sec-title">📋 Zadaci</div>
+      <button class="btn btn-amber" onclick="openModal('dodajZadatak')">+ Novi</button>
+    </div>
+
+    <div class="cat-filter">
+      ${[['sve','Sve'],['quantyra','Quantyra'],['matura','Matura'],['osobno','Osobno'],['fitness','Fitness']].map(([v,l]) =>
+        `<button class="cat-btn ${zadaciCat === v ? 'active' : ''}" onclick="setZadaciCat('${v}')">${l}</button>`
+      ).join('')}
+      <button class="cat-btn ${zadaciDone ? 'active' : ''}" style="margin-left:auto" onclick="zadaciDone=!zadaciDone;rZadaci()">${zadaciDone ? '✅ Gotovi' : '✅ Gotovi'}</button>
+    </div>
+
+    ${hitno.length > 0 ? `
+      <div style="font-size:11px;font-weight:800;color:var(--red);margin-bottom:8px;letter-spacing:.5px">🔴 HITNO</div>
+      ${hitno.map(t => taskItem(t)).join('')}
+      <div class="divider"></div>
+    ` : ''}
+
+    ${rest.length === 0 && hitno.length === 0
+      ? `<div class="empty"><div class="empty-ico">✅</div><div class="empty-txt">${zadaciDone ? 'Nema gotovih' : 'Nema zadataka!'}</div></div>`
+      : rest.map(t => taskItem(t)).join('')}
+  `;
+}
+
+function taskItem(t) {
+  return `
+    <div class="task-item">
+      <div class="tcheck ${t.done ? 'done' : ''}" onclick="toggleTask('${t.id}')">${t.done ? '✓' : ''}</div>
+      <div class="task-body">
+        <div class="task-txt ${t.done ? 'done' : ''}">${t.tekst}</div>
+        <div class="task-meta">
+          <span class="tag tag-${t.kat}">${katLabel(t.kat)}</span>
+          ${t.pri === 'fokus' ? `<span class="tag tag-fokus">⭐ Fokus</span>` : ''}
+        </div>
+      </div>
+      <button class="btn-icon btn-sm" onclick="deleteTask('${t.id}')">🗑</button>
+    </div>`;
+}
+
+function setZadaciCat(c) { zadaciCat = c; rZadaci(); }
+function deleteTask(id) { mut(d => { d.zadaci = d.zadaci.filter(t => t.id !== id); }); toast('Zadatak izbrisan'); rZadaci(); }
+function toggleTask(id) {
+  mut(d => { const t = d.zadaci.find(t => t.id === id); if (t) t.done = !t.done; });
+  if (page === 'zadaci') rZadaci(); else rDanas();
+}
+
+// =====================================================================
+// SECTION: IDEJE
+// =====================================================================
+let idejeSearch = '';
+
+function rIdeje() {
+  const d = getData();
+  let ideas = d.ideje.sort((a,b) => b.datum.localeCompare(a.datum));
+  if (idejeSearch) ideas = ideas.filter(i => i.tekst.toLowerCase().includes(idejeSearch.toLowerCase()));
+
+  document.getElementById('sec-ideje').innerHTML = `
+    <div class="sec-hdr">
+      <div class="sec-title">💡 Ideje</div>
+    </div>
+
+    <div class="card mb-16">
+      <textarea class="form-input" id="idea-input" rows="3" placeholder="Zapiši ideju..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn btn-amber" onclick="saveIdea()" style="flex:1">💾 Spremi ideju</button>
+      </div>
+    </div>
+
+    <input class="search-input" type="text" placeholder="🔍 Traži ideje..." value="${idejeSearch}" oninput="idejeSearch=this.value;rIdeje()">
+
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${ideas.length} ${ideas.length === 1 ? 'ideja' : 'ideja'}</div>
+
+    ${ideas.length === 0
+      ? `<div class="empty"><div class="empty-ico">💡</div><div class="empty-txt">${idejeSearch ? 'Nema rezultata' : 'Nema ideja — dodaj prvu!'}</div></div>`
+      : ideas.map(i => `
+          <div class="idea-card">
+            <button class="idea-del" onclick="deleteIdeja('${i.id}')">×</button>
+            <div class="idea-txt">${i.tekst.replace(/\n/g,'<br>')}</div>
+            <div class="idea-date">${fmtDate(i.datum)} ${i.datum.slice(0,10)}</div>
+          </div>`).join('')}
+  `;
+}
+
+function saveIdea() {
+  const el = document.getElementById('idea-input');
+  const tekst = el ? el.value.trim() : '';
+  if (!tekst) return;
+  mut(d => { d.ideje.unshift({ id: uid(), tekst, datum: new Date().toISOString() }); });
+  toast('Ideja zapisana!');
+  rIdeje();
+}
+
+function deleteIdeja(id) {
+  mut(d => { d.ideje = d.ideje.filter(i => i.id !== id); });
+  toast('Ideja izbrisana');
+  rIdeje();
+}
+
+// =====================================================================
+// SECTION: PROJEKTI
+// =====================================================================
+function rProjekti() {
+  document.getElementById('sec-projekti').innerHTML = `
+    <div class="sec-hdr">
+      <div class="sec-title">🚀 Projekti</div>
+    </div>
+    <div class="g2">
+      <div class="proj-card" onclick="window.open('https://quantyra0.com','_blank')">
+        <div class="proj-emoji">⚡</div>
+        <div class="proj-name">Quantyra0</div>
+        <div class="proj-desc">AI agencija — web stranica, klijenti, automatizacija. HR → Europa.</div>
+        <div class="proj-status s-building">Gradi se</div>
+      </div>
+      <div class="proj-card" onclick="go('novac')">
+        <div class="proj-emoji">🎲</div>
+        <div class="proj-name">Kladanje</div>
+        <div class="proj-desc">Profesionalno sportsko kladenje. NBA, Tenis, Nogomet, Hokej.</div>
+        <div class="proj-status s-active">Aktivan</div>
+      </div>
+    </div>
+    <div style="margin-top:24px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--text2)">BRZI LINKOVI</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="card" style="cursor:pointer;display:flex;align-items:center;gap:12px" onclick="openMatura()">
+          <span style="font-size:22px">📖</span>
+          <div><div style="font-size:13px;font-weight:700">Matura 2026 Dashboard</div><div style="font-size:11px;color:var(--text2)">Otvori matura-dashboard → </div></div>
+        </div>
+        <div class="card" style="cursor:pointer;display:flex;align-items:center;gap:12px" onclick="openModal('postavke')">
+          <span style="font-size:22px">⚙️</span>
+          <div><div style="font-size:13px;font-weight:700">Postavke</div><div style="font-size:11px;color:var(--text2)">Matura URL, ime, cilj</div></div>
+        </div>
+        <div class="card" style="cursor:pointer;display:flex;align-items:center;gap:12px" onclick="openModal('importJson')">
+          <span style="font-size:22px">📥</span>
+          <div><div style="font-size:13px;font-weight:700">Import transakcije od Claudea</div><div style="font-size:11px;color:var(--text2)">Paste JSON koji ti Claude da</div></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// =====================================================================
+// HABITS TOGGLE
+// =====================================================================
+function toggleHabit(id) {
+  const todayStr = today();
+  mut(d => {
+    if (!d.navike.ev[todayStr]) d.navike.ev[todayStr] = {};
+    d.navike.ev[todayStr][id] = !d.navike.ev[todayStr][id];
+  });
+  if (page === 'danas') rDanas();
+  else if (page === 'navike') rNavike();
+}
+
+function toggleHabitDate(id, dt) {
+  mut(d => {
+    if (!d.navike.ev[dt]) d.navike.ev[dt] = {};
+    d.navike.ev[dt][id] = !d.navike.ev[dt][id];
+  });
+  rNavike();
+}
+
+// =====================================================================
+// MODALS
+// =====================================================================
+function openModal(type, data) {
+  const bodies = {
+    dodajTx: modalDodajTx,
+    dodajGym: modalDodajGym,
+    dodajTrcanje: modalDodajTrcanje,
+    dodajZadatak: modalDodajZadatak,
+    importJson: modalImportJson,
+    postavke: modalPostavke
+  };
+  if (!bodies[type]) return;
+  document.getElementById('modal-body').innerHTML = bodies[type](data);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function closeModalOutside(e) {
+  if (e.target.id === 'modal-overlay') closeModal();
+}
+
+function modalDodajTx() {
+  return `
+    <div class="modal-title">💰 Dodaj transakciju</div>
+    <button class="voice-btn" id="voice-btn-tx" onclick="startVoice('tx')">
+      <span class="voice-mic">🎤</span>
+      <span>Reci glasom (hr/en)</span>
+    </button>
+    <div style="margin:10px 0;text-align:center;font-size:11px;color:var(--text3)">— ili unesi ručno —</div>
+    <div id="sms-parsed-info" class="sms-parsed"></div>
+    <div class="form-row">
+      <div class="form-grp">
+        <label class="form-lbl">Iznos (€)</label>
+        <input class="form-input" id="tx-iznos" type="number" step="0.01" placeholder="12.50">
+      </div>
+      <div class="form-grp">
+        <label class="form-lbl">Tip</label>
+        <select class="form-select" id="tx-tip">
+          <option value="trosak">Trošak</option>
+          <option value="prihod">Prihod</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl">Opis</label>
+      <input class="form-input" id="tx-opis" placeholder="npr. Konzum, kava...">
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl">Datum</label>
+      <input class="form-input" id="tx-datum" type="date" value="${today()}">
+    </div>
+    <div class="form-grp">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+        <input type="checkbox" id="tx-biznis"> Biznis trošak
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Odustani</button>
+      <button class="btn btn-amber" onclick="saveTx()">Spremi</button>
+    </div>`;
+}
+
+function modalDodajGym() {
+  return `
+    <div class="modal-title">💪 Dodaj trening</div>
+    <div class="form-grp">
+      <label class="form-lbl">Datum</label>
+      <input class="form-input" id="gym-datum" type="date" value="${today()}">
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl">Napomena (opcionalno)</label>
+      <input class="form-input" id="gym-napomena" placeholder="npr. noge, grudni, full body...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Odustani</button>
+      <button class="btn btn-amber" onclick="saveGym()">Spremi</button>
+    </div>`;
+}
+
+function modalDodajTrcanje() {
+  return `
+    <div class="modal-title">🏃 Dodaj trčanje</div>
+    <div class="form-grp">
+      <label class="form-lbl">Datum</label>
+      <input class="form-input" id="trc-datum" type="date" value="${today()}">
+    </div>
+    <div class="form-row">
+      <div class="form-grp">
+        <label class="form-lbl">Km</label>
+        <input class="form-input" id="trc-km" type="number" step="0.1" placeholder="5.2">
+      </div>
+      <div class="form-grp">
+        <label class="form-lbl">Minute</label>
+        <input class="form-input" id="trc-min" type="number" placeholder="28">
+      </div>
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl">Napomena</label>
+      <input class="form-input" id="trc-napomena" placeholder="Jutarnji 5k...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Odustani</button>
+      <button class="btn btn-amber" onclick="saveTrcanje()">Spremi</button>
+    </div>`;
+}
+
+function modalDodajZadatak() {
+  return `
+    <div class="modal-title">📋 Novi zadatak</div>
+    <div class="form-grp">
+      <label class="form-lbl">Zadatak</label>
+      <input class="form-input" id="z-tekst" placeholder="Što trebaš napraviti?">
+    </div>
+    <div class="form-row">
+      <div class="form-grp">
+        <label class="form-lbl">Kategorija</label>
+        <select class="form-select" id="z-kat">
+          <option value="osobno">Osobno</option>
+          <option value="matura">Matura</option>
+          <option value="quantyra">Quantyra</option>
+          <option value="fitness">Fitness</option>
+        </select>
+      </div>
+      <div class="form-grp">
+        <label class="form-lbl">Prioritet</label>
+        <select class="form-select" id="z-pri">
+          <option value="normal">Normal</option>
+          <option value="fokus">⭐ Fokus</option>
+          <option value="hitno">🔴 Hitno</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Odustani</button>
+      <button class="btn btn-amber" onclick="saveZadatak()">Spremi</button>
+    </div>`;
+}
+
+function modalImportJson() {
+  return `
+    <div class="modal-title">📥 Import transakcija</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Reci Claudeu "Potrošio sam X eura na Y" i on će ti dati JSON koji ovdje copy-pasteaš.</p>
+    <div class="form-grp">
+      <label class="form-lbl">JSON od Claudea</label>
+      <textarea class="form-input" id="import-json" rows="5" placeholder='{"opis":"Konzum","iznos":12.50,"tip":"trosak","datum":"2026-05-20","biznis":false}'></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Odustani</button>
+      <button class="btn btn-amber" onclick="importJson()">Import</button>
+    </div>`;
+}
+
+function modalPostavke() {
+  const d = getData();
+  return `
+    <div class="modal-title">⚙️ Postavke</div>
+    <div class="form-grp">
+      <label class="form-lbl">Matura Dashboard URL</label>
+      <input class="form-input" id="set-matura-url" value="${d.meta.maturaDashUrl}" placeholder="https://...vercel.app">
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl">Financijski cilj (€)</label>
+      <input class="form-input" id="set-cilj" type="number" value="${d.novac.cilj}">
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl">Datum cilja</label>
+      <input class="form-input" id="set-datum-cilja" type="date" value="${d.novac.datumCilja}">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Odustani</button>
+      <button class="btn btn-amber" onclick="savePostavke()">Spremi</button>
+    </div>`;
+}
+
+// =====================================================================
+// MODAL SAVE FUNCTIONS
+// =====================================================================
+function saveTx() {
+  const iznos = parseFloat(document.getElementById('tx-iznos').value);
+  const opis = document.getElementById('tx-opis').value.trim();
+  const tip = document.getElementById('tx-tip').value;
+  const datum = document.getElementById('tx-datum').value;
+  const biznis = document.getElementById('tx-biznis').checked;
+  if (!iznos || iznos <= 0 || !opis || !datum) { toast('Popuni sve obavezne podatke'); return; }
+  mut(d => { d.novac.transakcije.push({ id: uid(), iznos, opis, tip, datum, biznis }); });
+  closeModal();
+  toast('Transakcija dodana! 💰');
+  if (page === 'novac') rNovac();
+  else rDanas();
+}
+
+function saveGym() {
+  const datum = document.getElementById('gym-datum').value;
+  const napomena = document.getElementById('gym-napomena').value.trim();
+  if (!datum) return;
+  mut(d => { d.fitness.gym.push({ id: uid(), datum, napomena }); });
+  // Also mark habit
+  mut(d => { if (!d.navike.ev[datum]) d.navike.ev[datum] = {}; d.navike.ev[datum].trening = true; });
+  closeModal();
+  toast('Trening dodan! 💪');
+  rFitness();
+}
+
+function saveTrcanje() {
+  const datum = document.getElementById('trc-datum').value;
+  const km = parseFloat(document.getElementById('trc-km').value) || 0;
+  const min = parseInt(document.getElementById('trc-min').value) || 0;
+  const napomena = document.getElementById('trc-napomena').value.trim();
+  if (!datum) return;
+  mut(d => { d.fitness.trcanje.push({ id: uid(), datum, km, min, napomena }); });
+  mut(d => { if (!d.navike.ev[datum]) d.navike.ev[datum] = {}; d.navike.ev[datum].trcanje = true; });
+  closeModal();
+  toast('Trčanje dodano! 🏃');
+  rFitness();
+}
+
+function saveZadatak() {
+  const tekst = document.getElementById('z-tekst').value.trim();
+  const kat = document.getElementById('z-kat').value;
+  const pri = document.getElementById('z-pri').value;
+  if (!tekst) { toast('Upiši zadatak'); return; }
+  mut(d => { d.zadaci.push({ id: uid(), tekst, kat, pri, done: false, datum: today() }); });
+  closeModal();
+  toast('Zadatak dodan!');
+  if (page === 'zadaci') rZadaci();
+}
+
+function savePostavke() {
+  const url = document.getElementById('set-matura-url').value.trim();
+  const cilj = parseFloat(document.getElementById('set-cilj').value) || 10000;
+  const datumCilja = document.getElementById('set-datum-cilja').value;
+  mut(d => { d.meta.maturaDashUrl = url; d.novac.cilj = cilj; d.novac.datumCilja = datumCilja; });
+  closeModal();
+  toast('Postavke spremljene!');
+  updateMaturaSubtitle();
+}
+
+function importJson() {
+  const raw = document.getElementById('import-json').value.trim();
+  try {
+    const tx = JSON.parse(raw);
+    if (!tx.iznos || !tx.opis) { toast('Neispravan JSON'); return; }
+    mut(d => { d.novac.transakcije.push({ id: uid(), iznos: tx.iznos, opis: tx.opis, tip: tx.tip || 'trosak', datum: tx.datum || today(), biznis: tx.biznis || false }); });
+    closeModal();
+    toast('Transakcija uvezena! 💰');
+    if (page === 'novac') rNovac();
+    else rDanas();
+  } catch(e) { toast('Neispravan JSON format'); }
+}
+
+// =====================================================================
+// VOICE INPUT
+// =====================================================================
+let voiceRecognition = null;
+let voiceTarget = null;
+
+function startVoice(target) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Glas nije podržan u ovom pregledniku. Koristi Chrome.'); return; }
+
+  voiceTarget = target;
+  if (voiceRecognition) { voiceRecognition.abort(); voiceRecognition = null; }
+
+  const rec = new SR();
+  voiceRecognition = rec;
+  rec.lang = 'hr-HR';
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.maxAlternatives = 2;
+
+  const btn = document.getElementById('voice-btn-tx');
+  if (btn) { btn.classList.add('listening'); btn.querySelector('span:last-child').textContent = 'Slušam...'; }
+
+  rec.onresult = (e) => {
+    let transcript = e.results[0][0].transcript;
+    processVoiceResult(transcript, target);
+  };
+
+  rec.onerror = (e) => {
+    if (btn) { btn.classList.remove('listening'); btn.querySelector('span:last-child').textContent = 'Reci glasom (hr/en)'; }
+    if (e.error === 'language-not-supported') {
+      rec.lang = 'en-US';
+      rec.start();
+      return;
+    }
+    toast('Greška u prepoznavanju glasa');
+  };
+
+  rec.onend = () => {
+    if (btn) { btn.classList.remove('listening'); btn.querySelector('span:last-child').textContent = 'Reci glasom (hr/en)'; }
+    voiceRecognition = null;
+  };
+
+  try { rec.start(); } catch(e) { toast('Ne mogu pokrenuti mikrofon'); }
+}
+
+function processVoiceResult(text, target) {
+  const parsed = parseVoiceExpense(text);
+  const info = document.getElementById('sms-parsed-info');
+  if (info) {
+    info.style.display = 'block';
+    info.textContent = `🎤 Čuo: "${text}"${parsed.amount ? ` → €${parsed.amount.toFixed(2)}` : ''}`;
+  }
+  if (target === 'tx') {
+    if (parsed.amount) { const el = document.getElementById('tx-iznos'); if (el) el.value = parsed.amount.toFixed(2); }
+    if (parsed.desc) { const el = document.getElementById('tx-opis'); if (el) el.value = parsed.desc; }
+    toast(`Prepoznato: ${parsed.amount ? '€'+parsed.amount.toFixed(2) : '???'} — ${parsed.desc || '???'}`);
+  }
+}
+
+function parseVoiceExpense(text) {
+  const orig = text;
+  text = text.toLowerCase().replace(/[.,!?]/g, ' ');
+
+  // Croatian number words
+  const numWords = {
+    nula:0,jedan:1,jedna:1,jednog:1,jednu:1,dva:2,dvije:2,tri:3,četiri:4,četri:4,
+    pet:5,šest:6,sedam:7,osam:8,devet:9,deset:10,jedanaest:11,dvanaest:12,
+    trinaest:13,četrnaest:14,petnaest:15,šesnaest:16,sedamnaest:17,osamnaest:18,
+    devetnaest:19,dvadeset:20,trideset:30,četrdeset:40,pedeset:50,
+    šezdeset:60,sedamdeset:70,osamdeset:80,devedeset:90,sto:100,
+    dvjesto:200,tristo:300
+  };
+
+  const stopWords = new Set([
+    'potrošio','potrošila','sam','platit','platio','platila','kupio','kupila',
+    'bio','bila','na','u','za','od','iz','po','s','se','je','su','ti','i','a',
+    'eura','eur','euro','kn','kuna','lipa','danas','jutros','sino','i','zarez',
+    ...Object.keys(numWords)
+  ]);
+
+  let amount = null;
+
+  // Try numeric first
+  const numMatch = text.match(/(\d+)[.,](\d{1,2})/);
+  if (numMatch) {
+    amount = parseFloat(numMatch[1] + '.' + numMatch[2]);
+  } else {
+    const intMatch = text.match(/\b(\d+)\b/);
+    if (intMatch) amount = parseInt(intMatch[1]);
+  }
+
+  // Try word numbers if no digits found
+  if (amount === null) {
+    const words = text.split(/\s+/);
+    let total = 0, found = false, afterDecimal = false;
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      if (w === 'i' || w === 'zarez') { afterDecimal = true; continue; }
+      if (numWords.hasOwnProperty(w)) {
+        const v = numWords[w];
+        if (afterDecimal) { total += v / 100; afterDecimal = false; }
+        else { total += v; }
+        found = true;
+      }
+    }
+    if (found) amount = total;
+  }
+
+  // Extract description
+  const descWords = orig.split(/\s+/).filter(w => {
+    const wl = w.toLowerCase().replace(/[.,!?]/g,'');
+    return !stopWords.has(wl) && isNaN(parseFloat(wl.replace(',','.')));
+  });
+  let desc = descWords.join(' ').trim();
+  if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+
+  return { amount, desc };
+}
+
+// =====================================================================
+// MATURA
+// =====================================================================
+function openMatura() {
+  const d = getData();
+  const url = d.meta.maturaDashUrl;
+  if (url) { window.open(url, '_blank'); }
+  else {
+    toast('Postavi Matura URL u Postavkama (Projekti → ⚙️)');
+    go('projekti');
+    setTimeout(() => openModal('postavke'), 400);
+  }
+}
+
+// =====================================================================
+// TOAST
+// =====================================================================
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  getData(); // ensure init
+  updateMaturaSubtitle();
+  go('danas');
+
+  // Enter to save idea
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // PWA install
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
